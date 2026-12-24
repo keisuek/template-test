@@ -1,11 +1,105 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document</title>
+  <meta name="color-scheme" content="light dark">
+  <title>定期点検管理</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  
+  <header class="top">
+    <h1>定期点検管理</h1>
+    <nav aria-label="画面切り替え">
+      <button type="button" data-action="view" data-view="items">点検予定</button>
+      <button type="button" data-action="view" data-view="records">点検履歴</button>
+    </nav>
+    <details class="menu">
+      <summary>データ</summary>
+      <div>
+        <button type="button" data-action="csv">履歴をCSVで保存</button>
+        <button type="button" data-action="backup">バックアップを保存</button>
+        <button type="button" data-action="restore">バックアップから復元</button>
+      </div>
+    </details>
+    <input type="file" id="restore-file" accept=".json,application/json" hidden>
+  </header>
+
+  <main>
+    <section id="items-view">
+      <div class="summary" id="summary" role="group" aria-label="状態で絞り込み"></div>
+      <div class="tools">
+        <input type="search" id="search" aria-label="点検対象を検索" placeholder="名称・場所・担当者で検索">
+        <select id="category" aria-label="分類で絞り込み"></select>
+        <button type="button" class="primary" data-action="add">点検対象を追加</button>
+      </div>
+      <div id="items"></div>
+    </section>
+
+    <section id="records-view" hidden>
+      <div class="tools">
+        <select id="record-item" aria-label="点検対象で絞り込み"></select>
+        <label class="check"><input type="checkbox" id="open-only"> 要対応のみ</label>
+      </div>
+      <div id="records"></div>
+    </section>
+  </main>
+
+  <dialog id="item-dialog" aria-labelledby="item-title">
+    <form method="dialog" id="item-form">
+      <h2 id="item-title"></h2>
+      <label>名称<input name="name" required pattern=".*\S.*" title="名称を入力してください" maxlength="80" placeholder="例：1階 消火器"></label>
+      <div class="pair">
+        <label>場所<input name="location" maxlength="80"></label>
+        <label>分類<input name="category" maxlength="40" list="categories" placeholder="例：消防設備"></label>
+      </div>
+      <datalist id="categories"></datalist>
+      <label>担当者<input name="assignee" maxlength="40"></label>
+      <div class="pair">
+        <fieldset>
+          <legend>点検周期</legend>
+          <div class="interval">
+            <input name="every" type="number" min="1" max="999" required aria-label="周期の数">
+            <select name="unit" aria-label="周期の単位">
+              <option value="day">日ごと</option>
+              <option value="week">週間ごと</option>
+              <option value="month">か月ごと</option>
+              <option value="year">年ごと</option>
+            </select>
+          </div>
+        </fieldset>
+        <label>次回点検日<input name="due" type="date" required max="9999-12-31"></label>
+      </div>
+      <label>何日前から「まもなく」にするか<input name="notice" type="number" min="0" max="365" required></label>
+      <label>チェック項目（1行に1つ）<textarea name="checklist" rows="5" placeholder="外観に傷や腐食がない&#10;圧力計が緑の範囲にある"></textarea></label>
+      <div class="actions">
+        <button type="button" class="danger" id="delete-item" data-action="delete-item">削除</button>
+        <button type="button" data-action="close">キャンセル</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="record-dialog" aria-labelledby="record-title">
+    <form method="dialog" id="record-form">
+      <h2 id="record-title"></h2>
+      <div class="pair">
+        <label>点検日<input name="date" type="date" required></label>
+        <label>点検者<input name="inspector" required pattern=".*\S.*" title="点検者を入力してください" maxlength="40"></label>
+      </div>
+      <div class="checks-head"><h3>チェック項目</h3><button type="button" data-action="all-ok">すべて良好にする</button></div>
+      <div id="checks"></div>
+      <label>所見・対応内容<textarea name="note" rows="3"></textarea></label>
+      <label>次回点検日<input name="due" type="date" required max="9999-12-31"></label>
+      <p class="hint" id="due-hint"></p>
+      <div class="actions">
+        <button type="button" data-action="close">キャンセル</button>
+        <button type="submit" class="primary">点検を記録</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status"></div>
+  <script src="index.js"></script>
 </body>
 </html>
